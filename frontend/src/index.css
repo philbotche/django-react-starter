@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  /* Couleurs — personnaliser selon votre charte graphique */
+  --color-primary: #006262;
+  --color-primary-container: #2a7b7b;
+  --color-primary-dim: #87d3d3;
+  --color-primary-light: #a3f0ef;
+  --color-primary-fixed: #ccf3f3;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #c7fffe;
+  --color-on-primary-fixed: #003535;
+
+  --color-secondary: #006a6a;
+  --color-secondary-container: #93f2f2;
+  --color-secondary-fixed: #ffdbcb;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #007071;
+  --color-on-secondary-fixed: #824829;
+
+  --color-tertiary: #824829;
+  --color-tertiary-container: #9f603f;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #fff2ed;
+
+  --color-background: #f7faf9;
+  --color-surface: #ffffff;
+  --color-surface-low: #f1f4f3;
+  --color-surface-container-low: #f4f6f6;
+  --color-surface-container: #eceeee;
+  --color-surface-container-high: #e6e9e8;
+  --color-surface-dim: #d8dbda;
+  --color-on-surface: #181c1c;
+  --color-on-surface-variant: #3f4948;
+
+  --color-outline: #6f7979;
+  --color-outline-variant: #bec9c8;
+
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff;
+
+  /* Typographie */
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+
+  /* Rayons */
+  --radius-sm: 0.25rem;
+  --radius: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }

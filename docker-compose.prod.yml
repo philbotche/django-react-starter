@@ -1,0 +1,28 @@
+services:
+  backend:
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    command: ["sh", "entrypoint.prod.sh"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: /api
+    volumes: []
+    environment: []
+
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile.internal
+    ports:
+      - "127.0.0.1:${NGINX_PORT:-8003}:80"
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    depends_on:
+      - backend
+      - frontend
