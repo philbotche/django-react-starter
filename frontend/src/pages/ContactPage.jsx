@@ -5,8 +5,8 @@ import AppFooter from '../components/layout/AppFooter'
 import api from '../lib/api'
 
 const SUBJECTS = [
-  'Signaler une erreur sur un établissement',
   'Soumettre une suggestion',
+  'Signaler un problème',
   'Problème technique',
   'Demande de partenariat',
   'Autre',
@@ -19,7 +19,7 @@ export default function ContactPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'Contact — Santé Sassandra'
+    document.title = 'Contact — MyApp'
   }, [])
 
   function handleChange(e) {

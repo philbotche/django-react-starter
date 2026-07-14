@@ -32,8 +32,9 @@ class ContactView(APIView):
         if len(message) > 5000:
             return Response({'detail': 'Message trop long (max 5000 caractères).'}, status=status.HTTP_400_BAD_REQUEST)
 
+        app_name = getattr(settings, 'APP_NAME', 'MyApp')
         full_message = (
-            'Message reçu via le formulaire de contact de Santé Sassandra Connect.\n\n'
+            f'Message reçu via le formulaire de contact de {app_name}.\n\n'
             'De      : ' + name + ' <' + email + '>\n'
             'Sujet   : ' + subject + '\n\n'
             '---\n' + message + '\n---\n\n'
@@ -42,7 +43,7 @@ class ContactView(APIView):
 
         try:
             send_mail(
-                subject='[Contact Sassandra Santé] ' + subject,
+                subject=f'[Contact {app_name}] ' + subject,
                 message=full_message,
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[settings.EMAIL_HOST_USER or settings.DEFAULT_FROM_EMAIL],

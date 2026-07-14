@@ -16,9 +16,10 @@ class Command(BaseCommand):
         self.stdout.write(f'Expéditeur   : {settings.DEFAULT_FROM_EMAIL}')
         self.stdout.write(f'Destinataire : {recipient}')
         self.stdout.write('Envoi...')
+        app_name = getattr(settings, 'APP_NAME', 'MyApp')
         try:
             send_mail(
-                subject='[Sassandra Santé] Test email',
+                subject=f'[{app_name}] Test email',
                 message='Ceci est un email de test. La configuration SMTP fonctionne.',
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[recipient],

@@ -77,14 +77,7 @@ function Pagination({ page, totalCount, onChange }) {
 }
 
 function DeleteUserModal({ user, onClose, onDeleted }) {
-  const [estabCount, setEstabCount] = useState(null)
-  const [loading, setLoading]       = useState(false)
-
-  useEffect(() => {
-    api.get('/establishments/', { params: { manager_id: user.id } })
-      .then(({ data }) => setEstabCount((data.results ?? data).length))
-      .catch(() => setEstabCount(0))
-  }, [user.id])
+  const [loading, setLoading] = useState(false)
 
   const handleDelete = async () => {
     setLoading(true)
@@ -121,27 +114,12 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
             </p>
           </div>
 
-          {estabCount === null ? (
-            <span className="w-5 h-5 border-2 border-t-transparent rounded-full animate-spin"
-              style={{ borderColor: '#dc2626', borderTopColor: 'transparent' }} />
-          ) : (
-            <div className="w-full rounded-xl p-4 text-sm text-left"
-              style={{ backgroundColor: '#fee2e2' }}>
-              <p className="font-semibold mb-1" style={{ color: '#dc2626' }}>
-                Seront également supprimés :
-              </p>
-              <ul className="space-y-1" style={{ color: '#7f1d1d' }}>
-                <li className="flex items-center gap-2">
-                  <span className="material-symbols-outlined" style={{ fontSize: 15 }}>domain</span>
-                  {estabCount} établissement{estabCount !== 1 ? 's' : ''}
-                  {estabCount === 0 && ' (aucun)'}
-                </li>
-              </ul>
-              <p className="mt-2 text-xs font-semibold" style={{ color: '#dc2626' }}>
-                Cette action est irréversible.
-              </p>
-            </div>
-          )}
+          <div className="w-full rounded-xl p-4 text-sm text-left"
+            style={{ backgroundColor: '#fee2e2' }}>
+            <p className="text-xs font-semibold" style={{ color: '#dc2626' }}>
+              Cette action est irréversible.
+            </p>
+          </div>
         </div>
 
         <div className="flex gap-3 px-6 pb-6">
@@ -150,7 +128,7 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
             style={{ backgroundColor: 'var(--color-surface-container)', color: 'var(--color-on-surface-variant)' }}>
             Annuler
           </button>
-          <button onClick={handleDelete} disabled={loading || estabCount === null}
+          <button onClick={handleDelete} disabled={loading}
             className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: '#dc2626', color: 'white' }}>
             {loading

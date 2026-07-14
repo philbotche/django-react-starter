@@ -7,7 +7,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = SiteSettings
-        fields = ["logo", "favicon", "logo_url", "favicon_url", "garde_period_days", "updated_at"]
+        fields = ["logo", "favicon", "logo_url", "favicon_url", "updated_at"]
         extra_kwargs = {"logo": {"write_only": True, "required": False},
                         "favicon": {"write_only": True, "required": False}}
 

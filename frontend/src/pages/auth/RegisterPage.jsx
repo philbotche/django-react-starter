@@ -155,7 +155,7 @@ export default function RegisterPage() {
             Créer un compte
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--color-on-surface-variant)' }}>
-            Rejoignez la communauté Sassandra Santé
+            Créez votre compte gratuitement
           </p>
         </div>
 
