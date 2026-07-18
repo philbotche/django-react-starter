@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 
+# Forcé en dur : ce script ne doit jamais dépendre de la présence de
+# DJANGO_SETTINGS_MODULE dans le .env pour éviter un retour silencieux vers
+# config.settings.development (DEBUG=True) en cas d'oubli de configuration.
+export DJANGO_SETTINGS_MODULE=config.settings.production
+
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
