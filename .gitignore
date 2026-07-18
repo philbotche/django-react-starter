@@ -25,3 +25,6 @@ Thumbs.db
 
 # Docker
 *.log
+
+# Sauvegardes DB (scripts/backup_db.sh)
+backups/
