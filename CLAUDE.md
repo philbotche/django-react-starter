@@ -104,3 +104,26 @@ mv backend/myapp backend/apps/myapp
 - **`docker-compose.override.yml`** ne doit pas être utilisé en prod.
 - **`NGINX_PORT`** doit être unique par instance sur un même VPS.
 - Le champ `role` du User est demandé par `createsuperuser` grâce à `REQUIRED_FIELDS`.
+- En production, `SECRET_KEY`/`DB_PASSWORD`/`ALLOWED_HOSTS`/`CORS_ALLOWED_ORIGINS` sont
+  obligatoires (`config/settings/production.py` lève `ImproperlyConfigured` sinon) — ne
+  jamais réintroduire de valeur par défaut pour ces variables dans `production.py`.
+- `entrypoint.prod.sh` force `DJANGO_SETTINGS_MODULE=config.settings.production` en dur ;
+  ne pas dépendre uniquement du `.env` pour ce choix (risque de retomber sur
+  `development`/`DEBUG=True` en cas d'oubli).
+
+## Piège fréquent pour les pages React construites sur ce starter
+
+Un formulaire d'édition (page détail avec `useEffect` qui charge des données via l'`id` de
+l'URL puis les place dans le state du formulaire) peut, en `React.StrictMode` (dev), voir son
+effet invoqué deux fois : si une réponse plus ancienne résout après une plus récente, ou si
+l'utilisateur modifie déjà le formulaire pendant le second appel, l'état édité peut être
+silencieusement écrasé. Prévoir un flag `ignore` sur le nettoyage de l'effet dès qu'une page
+de ce type est ajoutée à un projet issu de ce starter :
+
+```jsx
+useEffect(() => {
+  let ignore = false
+  api.get(`/mymodel/${id}/`).then(({ data }) => { if (!ignore) setForm(data) })
+  return () => { ignore = true }
+}, [id])
+```

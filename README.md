@@ -51,4 +51,30 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml \
     --env-file .env.prod up -d --build
 ```
 
+En production, `SECRET_KEY`, `DB_PASSWORD`, `ALLOWED_HOSTS` et `CORS_ALLOWED_ORIGINS` sont
+**obligatoires** : le démarrage échoue (`ImproperlyConfigured`) si l'une de ces variables
+manque dans `.env.prod`, plutôt que de tourner silencieusement avec les valeurs par défaut
+faibles de développement.
+
+### Sauvegarde de la base de données
+
+```bash
+./scripts/backup_db.sh                        # dump vers ./backups/, purge > 14 jours
+./scripts/restore_db.sh backups/<fichier>.sql.gz   # restauration (destructive, confirmation requise)
+```
+
+En production, appeler le script avec les mêmes fichiers compose que ceux utilisés pour
+lancer la stack :
+
+```bash
+COMPOSE_ARGS="-f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod" \
+  ./scripts/backup_db.sh
+```
+
+À planifier via une tâche cron sur le VPS (ex. sauvegarde quotidienne à 2h) :
+
+```cron
+0 2 * * * cd /chemin/vers/monapp && COMPOSE_ARGS="-f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod" ./scripts/backup_db.sh >> /var/log/monapp-backup.log 2>&1
+```
+
 Voir `CLAUDE.md` pour le guide complet.
