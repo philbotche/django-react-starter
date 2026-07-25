@@ -70,10 +70,29 @@ docker-compose.prod.yml     # prod : Gunicorn, build Vite statique, nginx intern
 
 ### SEO (prêt à l'emploi)
 
-- `react-helmet-async` : `<Helmet>` sur les pages publiques
+- `react-helmet-async` : `<Helmet>` sur les pages publiques (title, description, canonical,
+  og:title/og:url) — ajouter ces balises à chaque nouvelle page publique, pas seulement à
+  la homepage.
 - `/sitemap.xml` : généré par Django (ajouter vos modèles dans `config/urls.py`)
 - `/robots.txt` : généré par Django
-- nginx : proxy `/sitemap.xml` et `/robots.txt` → backend
+- nginx : proxy `/sitemap.xml` et `/robots.txt` → backend, avec `X-Forwarded-Proto`
+  transmis comme pour `/api/` — sans ce header, `SECURE_SSL_REDIRECT` (prod) répond un
+  301 sur ces deux routes au lieu de les servir, car `request.is_secure()` renvoie False.
+
+**Aperçu SSR pour les crawlers de réseaux sociaux (recette) :** `react-helmet-async` ne
+suffit pas pour les bots qui n'exécutent pas de JS (WhatsApp, Facebook, Twitter, Slack,
+Discord...) — ils ne voient jamais les balises meta/JSON-LD injectées côté client, donc
+aucun aperçu de partage correct sur une fiche métier publique (établissement, événement,
+article...). Si le projet en a besoin :
+1. Créer une vue Django pré-rendue (`render` avec un template HTML minimal contenant
+   meta og:/twitter: + JSON-LD schema.org échappé — voir `_escape_json_ld` : mêmes
+   remplacements que le filtre `json_script` de Django mais pour `application/ld+json`)
+   sur une route dédiée, ex. `/mafiche/<id>/preview/`.
+2. Dans nginx, ajouter un `map $http_user_agent $is_social_bot` (facebookexternalhit,
+   Facebot, Twitterbot, WhatsApp, TelegramBot, LinkedInBot, Slackbot, Discordbot,
+   Pinterest, redditbot, SkypeUriPreview, vkShare, Viber...) et router ces User-Agent
+   vers la vue de preview ; les navigateurs classiques et Googlebot (qui exécute le JS)
+   continuent vers la SPA React comme avant.
 
 ## Ajouter une app métier
 
@@ -126,4 +145,24 @@ useEffect(() => {
   api.get(`/mymodel/${id}/`).then(({ data }) => { if (!ignore) setForm(data) })
   return () => { ignore = true }
 }, [id])
+```
+
+**Même piège sur une page liste avec recherche/filtre/pagination** (voir
+`frontend/src/pages/admin/AdminUsersPage.jsx`) : taper vite dans un champ de recherche
+peut faire arriver les réponses API dans le désordre et afficher un résultat obsolète.
+Le flag `ignore` seul ne suffit pas ici (plusieurs requêtes se chevauchent, pas de
+cleanup net entre chaque frappe) — utiliser un compteur de requête ne retenant que la
+plus récente :
+
+```jsx
+const lastRequestId = useRef(0)
+
+const fetchItems = useCallback(() => {
+  const requestId = ++lastRequestId.current
+  api.get('/mymodel/', { params })
+    .then(({ data }) => {
+      if (requestId !== lastRequestId.current) return // réponse obsolète, on l'ignore
+      setItems(data.results)
+    })
+}, [params])
 ```

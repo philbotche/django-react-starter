@@ -10,8 +10,10 @@ export default function HomePage() {
       <Helmet>
         <title>MyApp — Accueil</title>
         <meta name="description" content="Bienvenue sur MyApp." />
+        <link rel="canonical" href={window.location.origin} />
         <meta property="og:title" content="MyApp" />
         <meta property="og:type" content="website" />
+        <meta property="og:url" content={window.location.origin} />
       </Helmet>
 
       <AppHeader />

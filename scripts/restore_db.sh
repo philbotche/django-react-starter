@@ -32,6 +32,9 @@ if [ "$CONFIRM" != "oui" ]; then
 fi
 
 echo "Restauration de $DUMP_FILE..."
-gunzip -c "$DUMP_FILE" | docker compose $COMPOSE_ARGS exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+# ON_ERROR_STOP=1 : sans cette option, psql continue ligne par ligne après une erreur
+# (ex. CREATE/COPY en collision sur une base non vide) et affiche "terminé" alors que
+# la restauration est en réalité incomplète.
+gunzip -c "$DUMP_FILE" | docker compose $COMPOSE_ARGS exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"'
 
 echo "Restauration terminée."
