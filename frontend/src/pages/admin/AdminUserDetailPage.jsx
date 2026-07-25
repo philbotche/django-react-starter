@@ -33,11 +33,14 @@ export default function AdminUserDetailPage() {
   const [impersonating, setImpersonating] = useState(false)
 
   useEffect(() => {
+    let ignore = false
+    setLoading(true)
     api.get(`/accounts/admin/users/${id}/`)
-      .then(({ data }) => setUser(data))
-      .catch(() => navigate('/admin/utilisateurs'))
-      .finally(() => setLoading(false))
-  }, [id])
+      .then(({ data }) => { if (!ignore) setUser(data) })
+      .catch(() => { if (!ignore) navigate('/admin/utilisateurs') })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
+  }, [id, navigate])
 
   const handleImpersonate = async () => {
     setImpersonating(true)

@@ -22,7 +22,9 @@ mkdir -p "$BACKUP_DIR"
 
 OUT_FILE="$BACKUP_DIR/db-$TIMESTAMP.sql.gz"
 echo "Sauvegarde de la base vers $OUT_FILE..."
-docker compose $COMPOSE_ARGS exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$OUT_FILE"
+# --clean --if-exists : le dump inclut un DROP IF EXISTS avant chaque CREATE, pour que
+# la restauration soit idempotente même sur une base déjà peuplée (cf. restore_db.sh).
+docker compose $COMPOSE_ARGS exec -T db sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$OUT_FILE"
 
 echo "Purge des sauvegardes de plus de ${RETENTION_DAYS} jours dans $BACKUP_DIR..."
 find "$BACKUP_DIR" -name '*.sql.gz' -mtime "+${RETENTION_DAYS}" -delete

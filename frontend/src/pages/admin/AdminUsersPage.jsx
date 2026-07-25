@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AdminLayout from '../../components/layout/AdminLayout'
 import { useAuth } from '../../context/AuthContext'
@@ -316,20 +316,25 @@ export default function AdminUsersPage() {
   const [deleteTarget, setDeleteTarget]     = useState(null)
   const [page, setPage]                     = useState(1)
   const [totalCount, setTotalCount]         = useState(0)
+  const lastRequestId = useRef(0)
 
   useEffect(() => { setPage(1) }, [roleFilter, search])
 
   const fetchUsers = useCallback(() => {
+    const requestId = ++lastRequestId.current
     setLoading(true)
     const params = { page }
     if (roleFilter) params.role = roleFilter
     if (search)     params.search = search
     api.get('/accounts/admin/users/', { params })
       .then(({ data }) => {
+        // Une recherche/filtre tapé rapidement peut faire arriver les réponses dans
+        // le désordre — n'appliquer que la plus récente requête envoyée.
+        if (requestId !== lastRequestId.current) return
         setUsers(data.results ?? data)
         setTotalCount(data.count ?? (data.results ?? data).length)
       })
-      .finally(() => setLoading(false))
+      .finally(() => { if (requestId === lastRequestId.current) setLoading(false) })
   }, [roleFilter, search, page])
 
   useEffect(() => { fetchUsers() }, [fetchUsers])
