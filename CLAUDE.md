@@ -21,9 +21,12 @@ docker compose exec backend python manage.py migrate
 # Créer un superutilisateur (saisir "admin" quand Django demande le rôle)
 docker compose exec backend python manage.py createsuperuser
 
-# Peupler la base avec des données de démo
+# Peupler la base avec des données de démo (comptes)
 docker compose exec backend python manage.py seed
 docker compose exec backend python manage.py seed_users
+
+# Installer le seed de démo d'une app métier (données + images, voir plus bas)
+docker compose exec backend python manage.py install_demo_seed myapp
 
 # Lancer les tests
 docker compose exec backend python manage.py test
@@ -115,6 +118,74 @@ mv backend/myapp backend/apps/myapp
 // Ajouter la route dans App.jsx
 // Ajouter le lien nav dans AdminLayout.jsx ou ManagerLayout.jsx
 ```
+
+## Seed de démonstration (données + images)
+
+Toute app métier qui accepte des uploads d'images doit avoir un seed de démo réaliste
+(images libres de droit incluses), pour pouvoir présenter le projet sans dépendre d'une
+saisie manuelle préalable. Mécanisme en deux temps, générique et partagé par tous les
+projets dérivés de ce starter (implémenté une fois dans `apps/core/seeding.py`) :
+
+1. **`generate_demo_seed`** (une commande par app métier avec images, ex.
+   `apps/myapp/management/commands/generate_demo_seed.py`) — crée N objets réalistes en
+   base à l'aide de l'ORM, en appelant `self.download_seed_image(seed, width, height)`
+   (hérité de `BaseGenerateDemoSeedCommand`) pour chaque image à uploader. Cette fonction
+   télécharge une image [Picsum](https://picsum.photos) **déterministe** (la même `seed`
+   texte redonne toujours la même image → génération reproductible), donc libre de droit
+   et sans clé API. La commande exporte ensuite automatiquement le résultat (fixture
+   `dumpdata` + fichiers médias copiés depuis `MEDIA_ROOT`) dans
+   `backend/seed_data/<app_label>/` (gitignored — jamais commité dans ce dépôt).
+
+   ```python
+   # apps/myapp/management/commands/generate_demo_seed.py
+   from apps.core.seeding import BaseGenerateDemoSeedCommand
+   from django.core.files.base import ContentFile
+   from apps.myapp.models import MyModel
+
+   class Command(BaseGenerateDemoSeedCommand):
+       app_label = 'myapp'
+       help = 'Génère un seed de démo pour myapp (images incluses).'
+
+       def generate(self, count):
+           for i in range(count):
+               obj = MyModel(nom=f'Exemple {i + 1}')
+               image_bytes = self.download_seed_image(f'myapp-{i}', 800, 600)
+               obj.image.save(f'exemple-{i}.jpg', ContentFile(image_bytes), save=False)
+               obj.save()
+   ```
+
+   ```bash
+   docker compose exec backend python manage.py generate_demo_seed --count 15
+   ```
+
+2. **Publication** (manuelle, une fois le résultat vérifié) — pousser le dossier généré
+   vers le dépôt GitHub partagé `philbotche/demo-seeds` (public — ce ne sont que des
+   données de démonstration synthétiques + images libres de droit, aucune donnée réelle),
+   sous un sous-dossier portant le nom du projet :
+
+   ```bash
+   # Une seule fois : cloner le dépôt de seeds à côté du projet
+   git clone https://github.com/philbotche/demo-seeds.git ../demo-seeds
+
+   # À chaque régénération du seed d'une app
+   rm -rf ../demo-seeds/<slug-du-projet>/myapp
+   cp -r backend/seed_data/myapp ../demo-seeds/<slug-du-projet>/myapp
+   cd ../demo-seeds && git add . && git commit -m "seed: myapp (<slug-du-projet>)" && git push
+   ```
+
+3. **`install_demo_seed`** (générique, définie une seule fois dans `apps/core` — ne rien
+   ajouter par app) — télécharge le dépôt de seeds, cherche
+   `<DEMO_SEED_PROJECT_SLUG>/<app_label>/` dedans et, s'il existe, copie les médias puis
+   charge la fixture ; sinon message d'erreur explicite (aucun seed disponible pour cette
+   app/ce projet) :
+
+   ```bash
+   docker compose exec backend python manage.py install_demo_seed myapp
+   ```
+
+   `DEMO_SEED_PROJECT_SLUG` doit être défini dans le settings du projet dérivé (ex.
+   `DEMO_SEED_PROJECT_SLUG = 'ecole-sassandra'` dans `config/settings/base.py`) —
+   sans quoi `install_demo_seed` échoue explicitement plutôt que de deviner.
 
 ## Règles importantes
 
