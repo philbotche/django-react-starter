@@ -21,40 +21,56 @@ vers le dépôt GitHub `DEMO_SEED_REPO`, dans un sous-dossier portant le nom du 
 import io
 import shutil
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
 from django.conf import settings
+from django.core import serializers
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 SEED_DATA_DIR = settings.BASE_DIR / 'seed_data'
 
 
-def download_seed_image(seed, width, height):
+def download_seed_image(seed, width, height, retries=3):
     """Télécharge une image libre de droit et déterministe (Picsum) : la même `seed`
-    redonne toujours la même image, ce qui rend `generate_demo_seed` reproductible."""
+    redonne toujours la même image, ce qui rend `generate_demo_seed` reproductible.
+
+    Picsum renvoie occasionnellement des 503 transitoires sous charge : quelques
+    tentatives avec un court délai suffisent généralement à passer."""
     url = f'https://picsum.photos/seed/{seed}/{width}/{height}'
-    try:
-        with urllib.request.urlopen(url, timeout=15) as response:
-            return response.read()
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise CommandError(
-            f"Impossible de télécharger l'image de démonstration ({url}) : {exc}. "
-            "generate_demo_seed nécessite un accès réseau vers picsum.photos."
-        ) from exc
+    last_exc = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(url, timeout=15) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_exc = exc
+            if attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
+    raise CommandError(
+        f"Impossible de télécharger l'image de démonstration ({url}) après {retries} "
+        f"tentatives : {last_exc}. generate_demo_seed nécessite un accès réseau vers "
+        "picsum.photos."
+    ) from last_exc
 
 
 class BaseGenerateDemoSeedCommand(BaseCommand):
     """Classe de base pour les commandes `generate_demo_seed` propres à chaque app.
 
-    Une sous-classe doit implémenter `generate(count)` (créer les objets en base, en
-    utilisant `self.download_seed_image` pour les images) et définir `app_label`.
+    Une sous-classe doit implémenter `generate(count)` : créer les objets en base (en
+    utilisant `self.download_seed_image` pour les images) et **retourner la liste des
+    instances à inclure dans la fixture exportée**, dans un ordre compatible avec leurs
+    dépendances (FK). Peut inclure des instances d'autres apps (ex. les quelques comptes
+    utilisateurs créés pour la démo, référencés par une FK `user`) — chaque instance est
+    sérialisée individuellement, il n'y a donc pas besoin que tout appartienne à
+    `app_label` (qui ne sert qu'à nommer le dossier du bundle).
     """
 
-    app_label = None  # ex. 'annuaire'
+    app_label = None  # ex. 'annuaire' — nom du dossier de bundle uniquement
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -66,6 +82,8 @@ class BaseGenerateDemoSeedCommand(BaseCommand):
         return download_seed_image(seed, width, height)
 
     def generate(self, count):
+        """À implémenter par la sous-classe. Doit retourner la liste des instances de
+        modèle à exporter dans la fixture (voir docstring de la classe)."""
         raise NotImplementedError('Les sous-classes doivent implémenter generate(count).')
 
     def handle(self, *args, **options):
@@ -73,7 +91,7 @@ class BaseGenerateDemoSeedCommand(BaseCommand):
             raise CommandError('app_label doit être défini sur la sous-classe.')
 
         self.stdout.write(self.style.MIGRATE_HEADING(f'\n=== Génération du seed « {self.app_label} » ===\n'))
-        self.generate(options['count'])
+        objects = self.generate(options['count'])
 
         bundle_dir = SEED_DATA_DIR / self.app_label
         media_dir = bundle_dir / 'media'
@@ -83,7 +101,7 @@ class BaseGenerateDemoSeedCommand(BaseCommand):
 
         fixture_path = bundle_dir / 'fixtures.json'
         with open(fixture_path, 'w', encoding='utf-8') as f:
-            call_command('dumpdata', self.app_label, indent=2, stdout=f)
+            f.write(serializers.serialize('json', objects, indent=2))
 
         media_root = Path(settings.MEDIA_ROOT)
         copied = 0
