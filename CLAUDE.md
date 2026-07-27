@@ -147,11 +147,18 @@ projets dérivés de ce starter (implémenté une fois dans `apps/core/seeding.p
        help = 'Génère un seed de démo pour myapp (images incluses).'
 
        def generate(self, count):
+           objects = []
            for i in range(count):
                obj = MyModel(nom=f'Exemple {i + 1}')
                image_bytes = self.download_seed_image(f'myapp-{i}', 800, 600)
                obj.image.save(f'exemple-{i}.jpg', ContentFile(image_bytes), save=False)
                obj.save()
+               objects.append(obj)
+           return objects  # generate() doit retourner les instances à exporter dans la
+                           # fixture ; inclure aussi les éventuels comptes utilisateurs
+                           # créés pour la démo (référencés par une FK), même si c'est un
+                           # modèle d'une autre app — chaque instance est sérialisée
+                           # individuellement, `app_label` ne sert qu'à nommer le dossier.
    ```
 
    ```bash
