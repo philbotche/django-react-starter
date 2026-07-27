@@ -101,6 +101,12 @@ DEFAULT_FROM_EMAIL  = os.environ.get('DEFAULT_FROM_EMAIL', 'MyApp <noreply@myapp
 FRONTEND_URL        = os.environ.get('FRONTEND_URL',    'http://localhost:5173')
 APP_NAME            = os.environ.get('APP_NAME',        'MyApp')
 
+# Seed de démo (generate_demo_seed / install_demo_seed, voir apps/core/seeding.py) —
+# DEMO_SEED_PROJECT_SLUG identifie le sous-dossier de ce projet dans le dépôt de seeds
+# partagé ; à définir dans le settings du projet dérivé (ex. 'ecole-sassandra').
+DEMO_SEED_REPO         = os.environ.get('DEMO_SEED_REPO', 'philbotche/demo-seeds')
+DEMO_SEED_PROJECT_SLUG = os.environ.get('DEMO_SEED_PROJECT_SLUG', '')
+
 AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
